@@ -25,7 +25,7 @@
                             </h4>
                             <div class="accordion-collapse collapse show pt-2" id="collapseFiltroOV" aria-labelledby="headingOne" data-bs-parent="#accordionFiltroOV">
                                 <div class="accordion-body pt-0">
-                                    <form id="filtroForm" method="post" class="form-horizontal row g-3 needs-validation" novalidate="">
+                                    <form id="filtroForm" method="post" class="form-horizontal row g-3 " onsubmit="return false">
                                         @csrf
                                         <div class="row">
                                             <div class="col-12 mb-0 pb-0">

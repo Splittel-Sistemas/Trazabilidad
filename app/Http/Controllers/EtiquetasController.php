@@ -23,6 +23,7 @@ class EtiquetasController extends Controller
     protected $Fibremex;
     protected $Etiquetas;
     protected $OptronicsLLC;
+    protected $NecMexico;
     public function __construct(FuncionesGeneralesController $funcionesGenerales){
         $this->funcionesGenerales = $funcionesGenerales;
         //📝Son clientes a los cuales se les generan etiquetas especiales 
@@ -34,6 +35,7 @@ class EtiquetasController extends Controller
         $this->RM = "C0875";
         $this->Broadata = "P45689";
         $this->OptronicsLLC = "C0912";
+        $this->NecMexico = "C0059";
         //📝Etiquetas fabricadas hasta el momento
         //📌Si se requiere agregar una nueva etiqueta, agregarla  a este arreglo y en los metodos Menu y Campos revizar ya que 
             //allí es donde se crea el Menu para cada cliente y los campos que se deben completar para generar la etiqueta
@@ -1659,7 +1661,7 @@ class EtiquetasController extends Controller
                 $DatosSAP = $this->funcionesGenerales->EtiquetasDatosSAPFMX($OrdenVenta);
                 $NumeroRegistros = count($DatosSAP);
                 if($NumeroRegistros==0){
-                throw new \Exception('Etiqueta permitida solo para Cliente Fibremex (Intercompañias).');
+                    throw new \Exception('Etiqueta permitida solo para Cliente Fibremex (Intercompañias).');
                 }else{
                     if($DatosSAP[0]['NumAtCard']==""){
                         $NoPEDIDO = "N/A"; //throw new \Exception('No.PEDIDO no encontrado.');
@@ -1677,6 +1679,13 @@ class EtiquetasController extends Controller
             $pdf->SetDisplayMode('fullpage', 'SinglePage', 'UseNone'); // NO usar 'UseAnnots' o 'UseOutlines'
             $pdf->SetPrintHeader(false);
             $Descripcion = html_entity_decode($OrdenFabricacion->Descripcion, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            //Se agrega este bloque para definir datos especificos por cliente
+            if($CodigoCliente == $this->NecMexico){
+                $Articulo =  $this->CodigoEspecial($CodigoCliente,$OrdenVenta,$OrdenFabricacion->OrdenFabricacion);
+                if($Articulo == ""){
+                    throw new \Exception("Error: Ocurrió un error, el campo 'Catálogo IC' está vacío. Si el problema persiste, dé aviso al líder de turno..");
+                }
+            }
             // Contador para saber cuántas etiquetas se han colocado en la página
             for ($i=0; $i<$CantidadEtiquetas; $i++) {
                 $pdf->AddPage('L', array(101, 51));
@@ -3138,13 +3147,11 @@ class EtiquetasController extends Controller
     }
     public function CodigoEspecial($CodigoCliente,$OrdenVenta,$OrdenFabricacion){
         $CodigoEspecial = "";
-        if($this->Nokia == $CodigoCliente OR $this->HuaweiInternacional == $CodigoCliente OR $this->Drai == $CodigoCliente){
-            $DatosSAP = $this->funcionesGenerales->EtiquetasDatosSAP($OrdenVenta,$OrdenFabricacion);
-            if($this->HuaweiInternacional == $CodigoCliente OR $this->Drai == $CodigoCliente){
-                $CodigoEspecial = $DatosSAP[0]["SubCatNum"];
-            }elseif($this->Nokia == $CodigoCliente){
-                $CodigoEspecial = $DatosSAP[0]["ItemCode"];
-            }
+        $DatosSAP = $this->funcionesGenerales->EtiquetasDatosSAP($OrdenVenta,$OrdenFabricacion);
+        if($this->HuaweiInternacional == $CodigoCliente OR $this->Drai == $CodigoCliente OR $this->NecMexico == $CodigoCliente){
+            $CodigoEspecial = $DatosSAP[0]["SubCatNum"];
+        }elseif($this->Nokia == $CodigoCliente){
+            $CodigoEspecial = $DatosSAP[0]["ItemCode"];
         }
         return $CodigoEspecial;
     }
