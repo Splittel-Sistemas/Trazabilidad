@@ -670,7 +670,6 @@
         registros = "_TOTAL_";
         if(tabla == 'TablaSuministroAbiertas' && CargaInicial){
             registros = {{$CantidadRegistros}};
-            alert('cargado');
             CargaInicial = false;
         }
         $('#'+tabla).DataTable({
