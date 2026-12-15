@@ -47,66 +47,6 @@ class AreasController extends Controller
         $this->AreaEspecialAsignacion = 18;//Empaque
     }
     //Area Suministro
-    /*public function Suministro(){
-        $user= Auth::user();
-        if (!$user) {
-            return redirect()->route('login');
-        }
-        //EstatusEntrega==0 aun no iniciado; 1 igual a terminado
-        $fecha = date('Y-m-d');
-        $fechaAtras=date('Y-m-d', strtotime('-1 week', strtotime($fecha)));
-        $fecham = Carbon::parse($fecha)->addDay();
-        $Area=3;
-        //Consulta traer Ordenes abiertas en esta estacion
-        $PartidasOFA=PartidasOF::where('EstatusPartidaOFSuministro','0')->get();
-        foreach($PartidasOFA as $key1=>$orden) {
-            $ordenFabri=$orden->ordenFabricacion;
-            if($ordenFabri->Cerrada == 1){
-                $ordenesSAP1=$this->funcionesGenerales->Emisiones($ordenFabri->OrdenFabricacion);
-                $ordenesSAP = array_filter($ordenesSAP1, function($item) {
-                    return $item['Cantidad'] !== null;
-                });
-                $ordenesLocal=$ordenFabri->Emisions()->get();
-                foreach($ordenesLocal as $ordenesLoc){
-                    foreach ($ordenesSAP as $key => $item) {
-                        if ($item["NoEmision"] == $ordenesLoc->NumEmision) {
-                            unset($ordenesSAP[$key]);  // Eliminar el elemento del array
-                            break;  // Detener el bucle después de eliminar
-                        }
-                    }
-                }
-                $orden['OrdenFaltantes']=count($ordenesSAP);
-                $orden['idEncript'] = $this->funcionesGenerales->encrypt($orden->id);
-                $orden['OrdenFabricacion']=$ordenFabri->OrdenFabricacion;
-                $orden['Urgencia']=$ordenFabri->Urgencia;
-                //$orden['TotalPartida']=$ordenFabri->PartidasOF->whereNotNull('FechaFinalizacion')->SUM('cantidad_partida')-$ordenFabri->PartidasOF->where('TipoPartida','R')->SUM('cantidad_partida');
-                $orden['TotalPartida']=$ordenFabri->CantidadTotal;
-                $Normal=0;
-                $Retrabajo=0;
-                $ordenFabri->PartidasOF;
-                foreach($ordenFabri->PartidasOF as $partidasOF){
-                    $Normal+=$partidasOF->Areas()->where('Areas_id',3)->where('TipoPartida','N')->SUM('Cantidad');
-                    $Retrabajo+=$partidasOF->Areas()->where('Areas_id',3)->where('TipoPartida','R')->SUM('Cantidad');
-                }
-                $orden['Normal']=$Normal;
-                $orden['Retrabajo']=$Retrabajo;
-                $orden['Articulo']=$ordenFabri->Articulo;
-                $orden['Descripcion']=$ordenFabri->Descripcion;
-                $orden->id="";
-           }else{
-                unset($PartidasOFA[$key1]);
-           }
-        }
-        $Area=$this->funcionesGenerales->encrypt(3);
-        $user = Auth::user();
-        if ($user->hasPermission('Vista Suministro')) {
-           
-            return view('Areas.Suministro',compact('Area','PartidasOFA','fecha','fechaAtras'));
-        }else {
-           
-            return redirect()->route('error');
-        }
-    }*/
     public function Suministro(){
         $user= Auth::user();
         if (!$user) {
@@ -120,16 +60,34 @@ class AreasController extends Controller
         $Area=3;
         $where = "";
         //Consulta traer Ordenes abiertas en esta estacion
-        $PartidasOFA=PartidasOF::where('EstatusPartidaOFSuministro','0')->get();
+        //Esta linea trae las Ordenes sin ditinguir si se cerro o no, puede eliminare al comprobar que el query de abajo jala bien
+        //return$PartidasOFA=PartidasOF::where('EstatusPartidaOFSuministro','0')->get();
+        //Esto ya filtra por  los estatus del Where
+        $PartidasOFA = PartidasOF::query()
+            ->join('OrdenFabricacion', 'PartidasOF.OrdenFabricacion_id', '=', 'OrdenFabricacion.id')
+            ->where('PartidasOF.EstatusPartidaOFSuministro', '0')
+            ->where('OrdenFabricacion.Cerrada', 1)
+            ->orderBy('OrdenFabricacion.OrdenFabricacion', 'desc')
+            ->select(
+                'PartidasOF.*',
+                'OrdenFabricacion.OrdenFabricacion as FolioOF',
+                'OrdenFabricacion.Articulo',
+                'OrdenFabricacion.Descripcion',
+                'OrdenFabricacion.Cerrada'
+            )
+        ->get();
+        //Se definene parametros para cargar los primeros 100
+        $CantidadRegistros = 0;
+        if($PartidasOFA->count()>100){
+            $CantidadRegistros = $PartidasOFA ->count();
+            $PartidasOFA = $PartidasOFA->take(150);
+        }
+
         $count_partida = 0;
         foreach($PartidasOFA as $key1=>$orden) {
-            $ordenFabri=$orden->ordenFabricacion;
-            if($ordenFabri->Cerrada == 1){
-                $where .= ($count_partida== 0)?" T222.\"DocNum\" = $ordenFabri->OrdenFabricacion ":" OR T222.\"DocNum\" = $ordenFabri->OrdenFabricacion ";
-                $count_partida++;
-            }else{
-                    unset($PartidasOFA[$key1]);
-            }
+            $OF_SAP = $orden->ordenfabricacion->OrdenFabricacion;
+            $where .= ($count_partida == 0)?" T222.\"DocNum\" = $OF_SAP ":" OR T222.\"DocNum\" = $OF_SAP ";
+            $count_partida++;
         }
         $ordenesSAP1=$this->funcionesGenerales->EmisionesWhere($where);
         $ordenesSAP = array_filter($ordenesSAP1, function($item) {
@@ -172,7 +130,7 @@ class AreasController extends Controller
         $user = Auth::user();
         if ($user->hasPermission('Vista Suministro')) {
            
-            return view('Areas.Suministro',compact('Area','PartidasOFA','fecha','fechaAtras'));
+            return view('Areas.Suministro',compact('Area','PartidasOFA','fecha','fechaAtras','CantidadRegistros'));
         }else {
            
             return redirect()->route('error');
@@ -282,29 +240,47 @@ class AreasController extends Controller
         }
         //PartidasOF->EstatusPartidaOF==0 aun no iniciado; 1 igual a terminado
         try {
-            $PartidasOF=PartidasOF::where('EstatusPartidaOFSuministro','0')->get();
+            //$PartidasOF=PartidasOF::where('EstatusPartidaOFSuministro','0')->get();
+            //Esto ya filtra por  los estatus del Where
+            $PartidasOF = PartidasOF::query()
+                ->join('OrdenFabricacion', 'PartidasOF.OrdenFabricacion_id', '=', 'OrdenFabricacion.id')
+                ->where('PartidasOF.EstatusPartidaOFSuministro', '0')
+                ->where('OrdenFabricacion.Cerrada', 1)
+                ->orderBy('OrdenFabricacion.OrdenFabricacion', 'desc')
+                ->select(
+                    'PartidasOF.*',
+                    'OrdenFabricacion.OrdenFabricacion as FolioOF',
+                    'OrdenFabricacion.Articulo',
+                    'OrdenFabricacion.Descripcion',
+                    'OrdenFabricacion.Cerrada'
+                )
+                ->get();
             $tabla = "";
             $where = "";
             $count_partida = 0;
             foreach($PartidasOF as $key1=>$orden) {
-                $ordenFabri=$orden->ordenFabricacion;
-                if($ordenFabri->Cerrada == 1){
-                    $where .= ($count_partida== 0)?" T222.\"DocNum\" = $ordenFabri->OrdenFabricacion ":" OR T222.\"DocNum\" = $ordenFabri->OrdenFabricacion ";
-                    $count_partida++;
-                }else{
-                        unset($PartidasOFA[$key1]);
-                }
+                $OF_SAP = $orden->ordenfabricacion->OrdenFabricacion;
+                $where .= ($count_partida== 0)?" T222.\"DocNum\" = $OF_SAP ":" OR T222.\"DocNum\" = $OF_SAP ";
+                $count_partida++;
+                //Este codigo hacia una validacion si la OF estaba cerrada, pero ya no e necesario por que se hace desde la consulta 
+                //if($ordenFabri->Cerrada == 1){
+                //    $where .= ($count_partida== 0)?" T222.\"DocNum\" = $ordenFabri->OrdenFabricacion ":" OR T222.\"DocNum\" = $ordenFabri->OrdenFabricacion ";
+                //    $count_partida++;
+                //}else{
+                //        unset($PartidasOFA[$key1]);
+                //}
             }
             $ordenesSAP1=$this->funcionesGenerales->EmisionesWhere($where);
             $ordenesSAP = array_filter($ordenesSAP1, function($item) {
                     return $item['Cantidad'] !== null;
             });
             foreach($PartidasOF as $key1=>$orden) {
-                $ordenFabri=$orden->ordenFabricacion;
-                $ordenesSAP_OF = array_filter($ordenesSAP, function($item) use ($ordenFabri) {
-                    return $item['OF'] == $ordenFabri->OrdenFabricacion;
+                //$ordenFabri=$orden->ordenFabricacion;
+                $OF_SAP = $orden->ordenfabricacion->OrdenFabricacion;
+                $ordenesSAP_OF = array_filter($ordenesSAP, function($item) use ($OF_SAP) {
+                    return $item['OF'] == $OF_SAP;
                 });
-                $ordenesLocal=$ordenFabri->Emisions()->get();
+                $ordenesLocal=$orden->ordenfabricacion->Emisions()->get();
                 foreach($ordenesLocal as $ordenesLoc){
                     foreach ($ordenesSAP_OF as $key => $item) {
                         if ($item["NoEmision"] == $ordenesLoc->NumEmision) {
@@ -313,19 +289,19 @@ class AreasController extends Controller
                         }
                     }
                 }
-                $TotalPartida=$ordenFabri->CantidadTotal;//($ordenFabri->PartidasOF->whereNotNull('FechaFinalizacion')->SUM('cantidad_partida'))-($ordenFabri->PartidasOF->where('TipoPartida','R')->SUM('cantidad_partida'));
+                $TotalPartida=$orden->ordenfabricacion->CantidadTotal;//($ordenFabri->PartidasOF->whereNotNull('FechaFinalizacion')->SUM('cantidad_partida'))-($ordenFabri->PartidasOF->where('TipoPartida','R')->SUM('cantidad_partida'));
                 $tabla.='<tr';
-                if($ordenFabri->Urgencia=='U'){
+                if($orden->ordenfabricacion->Urgencia=='U'){
                     $tabla.=' style="background:#8be0fc;" ';   
                 }
                 $tabla.='>
-                        <td>'. $ordenFabri->OrdenFabricacion .'</td>
-                        <td>'. $ordenFabri->Articulo .'</td>
-                        <td>'. $ordenFabri->Descripcion.'</td>
+                        <td>'. $orden->ordenfabricacion->OrdenFabricacion .'</td>
+                        <td>'. $orden->ordenfabricacion->Articulo .'</td>
+                        <td>'. $orden->ordenfabricacion->Descripcion.'</td>
                         <td>'.count($ordenesSAP_OF).'</td>';
                 $Normal=0;
                 $Retrabajo=0;
-                foreach($ordenFabri->PartidasOF as $partidas){
+                foreach($orden->ordenfabricacion->PartidasOF as $partidas){
                     $Normal+=$partidas->Areas()->where('Areas_id',3)->where('TipoPartida','N')->SUM('Cantidad');
                     $Retrabajo+=$partidas->Areas()->where('Areas_id',3)->where('TipoPartida','R')->SUM('Cantidad');
                 }        
@@ -334,7 +310,7 @@ class AreasController extends Controller
                         <td>'. $TotalPartida .'</td>
                         <td class="text-center"><div class="badge badge-phoenix fs--2 badge-phoenix-success"><span class="fw-bold">Abierta</span></div></td>
                         <td><button class="btn btn-sm btn-outline-primary" onclick="Planear(\''.$this->funcionesGenerales->encrypt($orden->id).'\')">Detalles</button></td>
-                        <td style="display:none">'. $ordenFabri->Urgencia .'</td>
+                        <td style="display:none">'. $orden->ordenfabricacion->Urgencia .'</td>
                 </tr>';
             }
             return response()->json([

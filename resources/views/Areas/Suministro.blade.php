@@ -266,7 +266,10 @@
 @endsection
 @section('scripts')
 <script>
+    let CargaInicial = true;
     $(document).ready(function() {
+        //Lammos a la funcion para que se cargiue en
+        RecargarTabla();
         DataTable('TablaSuministroAbiertas',true);
         $('.dt-layout-start:first').append(
         '<button class="btn btn-info mb-0" data-bs-toggle="modal" data-bs-target="#ModalRetrabajo" onclick="LimpiarOF()"><i class="fas fa-plus"></i> Retrabajo</button>');
@@ -664,6 +667,12 @@
             $('#ModalColor').modal('hide');*/
     }
     function DataTable(tabla, busqueda){
+        registros = "_TOTAL_";
+        if(tabla == 'TablaSuministroAbiertas' && CargaInicial){
+            registros = {{$CantidadRegistros}};
+            alert('cargado');
+            CargaInicial = false;
+        }
         $('#'+tabla).DataTable({
             stateSave: true,
             "pageLength": 10,  // Paginación de 10 elementos por página
@@ -674,7 +683,7 @@
             "info": true, // Muestra información sobre el total de elementos
             "order": [[9, "desc"]],
             "language": {
-                "info": "Mostrando _START_ a _END_ de _TOTAL_ entrada(s)",
+                "info": "Mostrando _START_ a _END_ de "+registros+" entrada(s)",
                 "search":"Buscar",
             },
             "initComplete": function(settings, json) {
