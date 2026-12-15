@@ -386,4 +386,32 @@ class FuncionesGeneralesController extends Controller
             return [];
         }
     }
+    //Funcion para traer los datos de SAP de una Orden de Fabrcicacion por el numero de OF
+    public function OrdenFabricacionWhereOF($OrdenFabricacion){
+        $schema = 'HN_OPTRONICS';
+        //Revizar si es solo de las que estan cerradas
+        /*WHERE T2."Status"  IN (\'R\',\'P\')*/
+        //Funcion con Orden de Venta
+        $sql = 'SELECT T2."ItemCode" AS "Articulo",
+               T2."ProdName" AS "Descripcion",
+               ROUND(T2."PlannedQty", 0) AS "Cantidad OF",
+               T2."DueDate" AS "Fecha entrega OF",
+               T2."DocNum" AS "Orden de F.",
+               T2."CardCode" AS "Cliente",
+               T3."CardName" AS "Nombre Cliente",
+               T3."DocNum" AS "Orden de Venta",
+               CASE T2."Status"
+                   WHEN \'P\' THEN \'Planeado\'
+                   WHEN \'R\' THEN \'Liberado\'
+                   WHEN \'L\' THEN \'Cerrado\'
+                   WHEN \'C\' THEN \'Cancelado\'
+               END AS "Estatus"
+        FROM ' . $schema . '."OWOR" T2
+        LEFT JOIN ' . $schema . '."ORDR" T3
+            ON T2."OriginAbs" = T3."DocEntry"
+           AND T2."OriginType" = \'S\'
+        WHERE T2."DocNum" = ' . $OrdenFabricacion . '
+        ORDER BY T2."DocNum"';
+        return$partidas = $this->ejecutarConsulta($sql);
+    }
 }

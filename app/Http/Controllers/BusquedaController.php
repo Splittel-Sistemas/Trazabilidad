@@ -34,6 +34,7 @@ class BusquedaController extends Controller
     protected $AreaEspecialSuministro;
     protected $AreaEspecialEmpaque;
     protected $AreaEspecialAsignacion;
+    protected $FuncionesGenerales;
     public function __construct(){
         $this->AreaPulido=9;
         $this->AreaMontaje=16;
@@ -41,6 +42,7 @@ class BusquedaController extends Controller
         $this->AreaEspecialSuministro = 3;//Suministro
         $this->AreaEspecialEmpaque = 17;//Empaque
         $this->AreaEspecialAsignacion = 18;//Asignacion
+        $this->FuncionesGenerales = new FuncionesGeneralesController();
     }
     //vista
     public function index(Request $request)
@@ -70,6 +72,16 @@ class BusquedaController extends Controller
                     $Lista.='<a class="list-group-item list-group-item-action p-1 m-0 active" data-cantidad="'.$Orden->CantidadTotal.'" onclick="SeleccionarNumOrden('.$Orden->OrdenFabricacion.',\'OF\')">'.$Orden->OrdenFabricacion."-". $Cliente.'</a>';
                 }else{
                     $Lista.='<a class="list-group-item list-group-item-action p-1 m-0 " data-cantidad="'.$Orden->CantidadTotal.'" onclick="SeleccionarNumOrden('.$Orden->OrdenFabricacion.',\'OF\')">'.$Orden->OrdenFabricacion."-". $Cliente.'</a>';
+                }
+            }
+            //Se ejecuta para las ordenes de fabricacion que no entran por el proceso de Fabricacion, pero si entran a reeempaque
+            if($Lista == ""){
+                $response = $this->FuncionesGenerales->OrdenFabricacionWhereOF($NumeroOrden);
+                if (!empty($response) && count($response) > 0) {
+                    $response = $response[0];
+                    if(isset($response['Cliente']) AND $response['Cliente']!=null){
+                        $Lista.='<a class="list-group-item list-group-item-action p-1 m-0 bg-info" style="color:white;" data-cantidad="'.$response['Cantidad OF'].'" onclick="SeleccionarNumOrden('.$response['Orden de F.'].',\'OF\')">'.$response['Orden de F.']."-". (isset($response['Nombre Cliente'])?$response['Nombre Cliente']:$response['CodigoCliente']).' - REEMPAQUE</a>';
+                    }
                 }
             }
         }else{

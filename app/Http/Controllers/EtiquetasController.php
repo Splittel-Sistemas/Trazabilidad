@@ -74,7 +74,7 @@ class EtiquetasController extends Controller
             [30,"ETIQ26","BROADATA CAJA"],
             [31,"ETIQ27","BROADATA CERTIFICADO"],
             [32,"ETIQ28","CERTIFICADO DE MEDICIÓN PSS"],
-
+            [33,"ETIQ29","ETIQUETA NUEMERO DE PIEZAS REEMPAQUE"],
         ];
     }
     public function index(){
@@ -87,29 +87,62 @@ class EtiquetasController extends Controller
         }
     }
     public function show( $OrdenFabricacion){
+        $OF = $OrdenFabricacion;
         $OrdenFabricacion = OrdenFabricacion::select('CantidadTotal', 'OrdenFabricacion')->where('OrdenFabricacion',$OrdenFabricacion)->first();
-        $OrdenFabricacion1 = OrdenFabricacion::where('OrdenFabricacion',$OrdenFabricacion->OrdenFabricacion)->first();
-        $OrdenVenta = $OrdenFabricacion1->OrdenVenta;
-        if($OrdenVenta->OrdenVenta == 00000){
-            $OrdenFabricacion->OrdenVenta = 'S/N';
-            $OrdenFabricacion->Cliente = 'S/N';
-            $OrdenFabricacion->CodigoCliente = "S/N";
+        if($OrdenFabricacion){
+            $OrdenFabricacion1 = OrdenFabricacion::where('OrdenFabricacion',$OrdenFabricacion->OrdenFabricacion)->first();
+            $OrdenVenta = $OrdenFabricacion1->OrdenVenta;
+            if($OrdenVenta->OrdenVenta == 00000){
+                $OrdenFabricacion->OrdenVenta = 'S/N';
+                $OrdenFabricacion->Cliente = 'S/N';
+                $OrdenFabricacion->CodigoCliente = "S/N";
+            }else{
+                $Cliente = ($this->funcionesGenerales->OrdeneVenta($OrdenVenta->OrdenVenta));
+                $OrdenFabricacion->OrdenVenta = $OrdenVenta->OrdenVenta;
+                $OrdenFabricacion->Cliente = $OrdenVenta->NombreCliente;
+                $OrdenFabricacion->CodigoCliente = $Cliente[0]['CardCode'];
+            }
+            $Menu = $this->Menu($OrdenFabricacion->CodigoCliente);
+            $MenuOption = '<option value="" disabled selected>Selecciona una Opci&oacute;n</option>';
+            $MenuBtn = "";
+            foreach($Menu as $Registro){
+                $MenuOption .= '<option value="'.$Registro[1].'">'.$Registro[2].'</option>'; 
+                $MenuBtn .= '<a onclick="SeleccionarCampo(\''.$Registro[1].'\')" class="list-group-item list-group-item-action" style="font-size: 12px; padding: 4px 8px;">'.$Registro[2].'</a>'; 
+            }
+            $OrdenFabricacion['MenuOption'] = $MenuOption;
+            $OrdenFabricacion['MenuBtn'] = $MenuBtn;
+            return $OrdenFabricacion;
         }else{
-            $Cliente = ($this->funcionesGenerales->OrdeneVenta($OrdenVenta->OrdenVenta));
-            $OrdenFabricacion->OrdenVenta = $OrdenVenta->OrdenVenta;
-            $OrdenFabricacion->Cliente = $OrdenVenta->NombreCliente;
-            $OrdenFabricacion->CodigoCliente = $Cliente[0]['CardCode'];
+            //Esta opcion es para sacar informacion de las Ordenes de Fabricacion que no se encuentra informacion de ellas en el sistema Trazabilidad y va directo a SAP a consultarlo
+            $OrdenFabricacion = [];
+            $response = $this->funcionesGenerales->OrdenFabricacionWhereOF($OF);
+            $response = $response;//[0];
+            if (!empty($response) && count($response) > 0) {
+                $Menu = $this->Menu("Reempaque");
+                $response = $response[0];
+                $MenuOption = '<option value="" disabled selected>Selecciona una Opci&oacute;n</option>';
+                $MenuBtn = "";
+                foreach($Menu as $Registro){
+                    $MenuOption .= '<option value="'.$Registro[1].'">'.$Registro[2].'</option>'; 
+                    $MenuBtn .= '<a onclick="SeleccionarCampo(\''.$Registro[1].'\')" class="list-group-item list-group-item-action" style="font-size: 12px; padding: 4px 8px;">'.$Registro[2].'</a>'; 
+                }
+                return response()->json([
+                    'CantidadTotal' => (int)$response['Cantidad OF'],
+                    'OrdenFabricacion' => $OF,
+                    "OrdenVenta"=> (isset($response['Orden de Venta'])?$response['Orden de Venta']:"S/N"),
+                    "Cliente"=> (isset($response['Nombre Cliente'])?$response['Nombre Cliente']:"S/N"),
+                    "CodigoCliente"=> $response['Cliente'],
+                    "MenuOption"=>$MenuOption,
+                    "MenuBtn"=> $MenuBtn
+                ], 200);
+                $OrdenFabricacion['OrdenVenta'] = (int)$response['Cantidad OF'];
+                $OrdenFabricacion['CantidadTotal'] = (int)$response['Cantidad OF'];
+                $OrdenFabricacion['CantidadTotal'] = (int)$response['Cantidad OF'];
+                $OrdenFabricacion['CantidadTotal'] = (int)$response['Cantidad OF'];
+                $OrdenFabricacion['CantidadTotal'] = (int)$response['Cantidad OF'];
+
+            }
         }
-        $Menu = $this->Menu($OrdenFabricacion->CodigoCliente);
-        $MenuOption = '<option value="" disabled selected>Selecciona una Opci&oacute;n</option>';
-        $MenuBtn = "";
-        foreach($Menu as $Registro){
-            $MenuOption .= '<option value="'.$Registro[1].'">'.$Registro[2].'</option>'; 
-            $MenuBtn .= '<a onclick="SeleccionarCampo(\''.$Registro[1].'\')" class="list-group-item list-group-item-action" style="font-size: 12px; padding: 4px 8px;">'.$Registro[2].'</a>'; 
-        }
-        $OrdenFabricacion['MenuOption'] = $MenuOption;
-        $OrdenFabricacion['MenuBtn'] = $MenuBtn;
-        return $OrdenFabricacion;
     }
     public function Generar(Request $request){
         $PDFOrdenFabricacion = $request->PDFOrdenFabricacion;
@@ -139,7 +172,7 @@ class EtiquetasController extends Controller
                 break;
             }
         }
-        $this->funcionesGenerales->Logs("Etiquetas","imprimir Etiqueta","Etiqueta ".$TituloEtiqueta);
+        $this->funcionesGenerales->Logs("Etiquetas","imprimir Etiqueta","Etiqueta:".$TituloEtiqueta."Orden de Fabricacion:".$PDFOrdenFabricacion);
         switch($TipoEtiqueta){
             case 'ETIQ1':
                 return $this->EtiquetaHUAWEI($PaginaInicio,$PaginaFin,$PDFOrdenFabricacion,$CodigoCliente);
@@ -217,6 +250,9 @@ class EtiquetasController extends Controller
                 break;
             case 'ETIQ28':
                 return $this->EtiquetaCertificadoMedicion($PaginaInicio,$PaginaFin,$Insercion,$Retorno,$PDFOrdenFabricacion,$CodigoCliente,'pss');
+                break;
+            case 'ETIQ29':
+                return $this->EtiquetaReempaqueOrdenesSinAsignar($CantidadEtiquetas,$PDFOrdenFabricacion);
                 break;
             default:
                 break;
@@ -2375,7 +2411,7 @@ class EtiquetasController extends Controller
             $pdf->SetPrintHeader(false);
             $Descripcion = html_entity_decode($OrdenFabricacion->Descripcion, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $Articulo = "";
-            $DatosSAP = $this->funcionesGenerales->EtiquetasDatosSAP($OrdenVenta,$OrdenFabricacion->OrdenFabricacion);
+            $DatosSAP = $this->funcionesGenerales->EtiquetasDatosSAP($OrdenVenta,$OrdenFabricacion->$OrdenFabricacion);
             $NumeroRegistros = count($DatosSAP);
             $NumCatalogo = "";
             if($NumeroRegistros==0){
@@ -2634,6 +2670,10 @@ class EtiquetasController extends Controller
                     $etiqueta[0] == 29 ||  $etiqueta[0] == 30 ||  
                     $etiqueta[0] == 31;
             });
+        }elseif($CodigoCliente == "Reempaque"){
+            $Etiquetas = array_filter($Etiquetas, function($etiqueta) {
+            return  $etiqueta[0] == 33;
+            });
         }else{
             $FMX = ($CodigoCliente == $this->Fibremex)?true:false; 
             $Etiquetas = array_filter($Etiquetas, function($etiqueta) use ($FMX) {
@@ -2661,6 +2701,17 @@ class EtiquetasController extends Controller
         $OrdenFabricacion = $request->input('OrdenFabricacion');
         $CodigoCliente = $request->input('CodigoCliente');
         $OF = OrdenFabricacion::where('OrdenFabricacion',$OrdenFabricacion)->first();
+        //esta parte del codigo aplica para Orden de Fabricacion que no estan en sistema, y se traen desde SAP
+        if($OF == ""){
+            $OF = new OrdenFabricacion();
+            $response = $this->funcionesGenerales->OrdenFabricacionWhereOF($OrdenFabricacion);
+            $response = $response;//[0];
+            if (!empty($response) && count($response) > 0) {
+                $Menu = $this->Menu("Reempaque");
+                $response = $response[0];
+                $OF->CantidadTotal = isset($response['Cantidad OF'])?(int)$response['Cantidad OF']:1;
+            }
+        }
         $Logo = "OPT";
         $Opciones = '<option value="FMX">Fibremex</option>
                     <option value="OPT" selected>Optronics</option>';
@@ -2755,6 +2806,7 @@ class EtiquetasController extends Controller
             case 'ETIQ24':
                 $CamposRequeridos = $CamposRequeridos = ['PaginaInicio','PaginaFin'];
                 break;
+            case 'ETIQ29':
             case 'ETIQ25':
                 $CamposRequeridos = $CamposRequeridos = ['CantidadEtiquetas'];
                 break;
@@ -2770,7 +2822,8 @@ class EtiquetasController extends Controller
         }
         array_push($CamposRequeridos, 'Boton');
         $Cantidad = ($OF->CantidadTotal>0)?$OF->CantidadTotal:1;
-                    $Campos = [["Sociedad",' <div class="col-3" id="ContenedorSociedad">
+        $Campos = [
+                    ["Sociedad",' <div class="col-3" id="ContenedorSociedad">
                                     <div class="mb-3">
                                         <label class="form-label" for="Sociedad">Logo</label>
                                             <select class="form-select" id="Sociedad" data-choices="data-choices" size="1" required="required" name="organizerSingle" data-options=\'{"removeItemButton":true,"placeholder":true}\'>
@@ -3154,5 +3207,78 @@ class EtiquetasController extends Controller
             $CodigoEspecial = $DatosSAP[0]["ItemCode"];
         }
         return $CodigoEspecial;
+    }
+    public function EtiquetaReempaqueOrdenesSinAsignar($CantidadEtiquetas,$PDFOrdenFabricacion){
+        try {    
+            $response = $this->funcionesGenerales->OrdenFabricacionWhereOF($PDFOrdenFabricacion);
+            $response = $response;//[0];
+            if (!empty($response) && count($response) > 0) {
+                $response = $response[0];
+            }else{
+                return json_encode(["error" => 'No se encontraron datos para esta orden de Fabricación.']);
+            }
+            // Crear PDF
+            $pdf = new TCPDF();
+            // Ajustar márgenes
+            $pdf->SetMargins(2, 2, 2); 
+            $pdf->SetFont('dejavusans', '', 10);
+            $pdf->SetAutoPageBreak(TRUE, 0);   
+            $pdf->SetDisplayMode('fullpage', 'SinglePage', 'UseNone'); // NO usar 'UseAnnots' o 'UseOutlines'
+            $pdf->SetPrintHeader(false);
+            $Descripcion = html_entity_decode($response['Descripcion'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $Articulo = $response['Articulo'];
+            
+            // Contador para saber cuántas etiquetas se han colocado en la página
+            for ($i=0; $i<$CantidadEtiquetas; $i++) {
+                $pdf->AddPage('L', array(101, 51));
+                $pdf->SetFont('dejavusans', '', 9);
+                $pdf->setFontSpacing(-0.2);
+                // Color de fondo y texto en la parte superior de la etiqueta
+                $posX = 0;
+                //Agregar la imagen
+                if(!file_exists(storage_path('app/Logos/Fibremex.png'))){
+                    throw new \Exception('No se encontraron el Logo requerido, por favor contactate con TI.');
+                }else{
+                    $imagePath = storage_path('app/Logos/Fibremex.png');
+                    $pdf->Image($imagePath, 3.5, 7, 32);
+                }
+                //Se agrega el margen a la pagina
+                $margen = 1;
+                $border_style = array(
+                            'width' => 0.3,
+                            'cap' => 'butt',
+                            'join' => 'miter',
+                            'dash' => 0,
+                            'phase' => 0,
+                            'color' => array(0, 0, 0) // RGB negro
+                        );
+                $pdf->RoundedRect(2,5, 97, 45, 1, '1111', 'D', $border_style, array());
+                $pdf->SetDrawColor(0, 0, 0);
+                $pdf->SetDrawColor(0, 0, 0);
+                $pdf->SetLineWidth(0.3);
+                $pdf->Rect(2, 13, 97 , 0 );
+
+                $ParteNo = 'Denomination:  '."\n\n\n".
+                            'Specification:  '."\n\n";
+                $pdf->SetXY($posX+3.5, 16); 
+                $pdf->MultiCell(90, 0, $ParteNo, 0, 'L', 0, 1);
+                $pdf->SetFont('dejavusans', '', 10);
+                $pdf->SetXY($posX+27.5, 16); 
+                $pdf->MultiCell(66, 0, $Descripcion, 0, 'L', 0, 1);
+                $pdf->SetXY($posX+25.5, 29);
+                $pdf->MultiCell(65, 0, $Articulo, 0, 'L', 0, 1);
+                //Codigo de barras
+                $CodigoBarras = $Articulo;
+                //$pdf->SetXY($posX + 30, 1);
+                $pdf->write1DBarcode($CodigoBarras, 'C128',19, 38, 65, 5, 0.4, array(), 'N');
+                $pdf->SetFont('dejavusans', '', 10);
+                $pdf->setFontSpacing(0);
+            }
+            ob_end_clean();
+            // Generar el archivo PDF y devolverlo al navegador
+            return json_encode(["pdf"=>base64_encode($pdf->Output('EtiquetaBolsaJumper_'.$PDFOrdenFabricacion.'_' .date('dmY'). '.pdf', 'S'))]); // 'I' para devolver el PDF al navegador
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }
