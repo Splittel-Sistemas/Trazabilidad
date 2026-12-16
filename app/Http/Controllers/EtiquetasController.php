@@ -1470,7 +1470,7 @@ class EtiquetasController extends Controller
                     $pdf->SetXY(3+$SumarX, 63+$SumarY);
                     $pdf->Cell(63, 6, "(O.V.)                     ".$NumOV, 0, 1, 'L', 0);
                     $pdf->SetXY(3+$SumarX, 70+$SumarY);
-                    $pdf->Cell(63, 6, "Caja:                        ".($i+1)." / ".$CantidadEtiquetas, 0, 1, 'L', 0);
+                    $pdf->Cell(63, 6, "Bolsa:                       ".($i+1)." / ".$CantidadEtiquetas, 0, 1, 'L', 0);
                     $pdf->SetXY(3+$SumarX, 80+$SumarY);
                     $pdf->Cell(20, 6, "Cantidad:", 0, 1, 'L', 0);
                     $pdf->SetXY(50+$SumarX, 85+$SumarY);
@@ -2855,7 +2855,7 @@ class EtiquetasController extends Controller
                                     </div>'],
                     ["CantidadCajas",'<div class="col-3" id="ContenedorCantidadCajas">
                                         <div class="mb-3">
-                                            <label class="form-label" for="CantidadCajas">Cantidad de Cajas  </label>
+                                            <label class="form-label" for="CantidadCajas">Cantidad de Cajas O BOLSAS  </label>
                                             <input class="form-control" id="CantidadCajas" oninput="CantidadFinal();RegexNumeros(this);" value="'.$Cantidad.'" type="number" placeholder="0" />
                                             <small id="ErrorCantidadCajas" class="text-danger"></small>
                                         </div>
