@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" type="image/x-icon" href="{{asset('imagenes/splittel.png') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=0.9, maximum-scale=0.9, user-scalable=no">
+    <link rel="shortcut icon" type="image/x-icon" href="{{asset('imagenes/Trazabilidad.png') }}">
     <title>Login</title>
     <script src="//code.jquery.com/jquery-3.6.0.min.js"></script>
     <link href="//netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
@@ -15,11 +15,9 @@
             font-family: 'Source Sans Pro', sans-serif;
         }
         body {
-            /*background: linear-gradient(to right, #21598a, #b31b00);*/
-            /*background:linear-gradient(135deg, #ff0000 50%, #0000ff 50%);*/
-            /*background: linear-gradient(to right, #b40018,#747474);/*, #fdfdfd);*/
             overflow: hidden;
             background:linear-gradient(135deg, #00458f 50%,#00254d 50%);
+            background: linear-gradient(135deg, #b91313 50%, #707070 50%);
             height: 100vh;
             width: 100%;
             display: flex;
@@ -28,10 +26,13 @@
             color: #333;
         }
         .container {
-            background: rgba(255, 255, 255, 255);
+            background: #003d82c5;
+            background: #ffffffb2;
+            background: #b913139f;
+            background: #707070ad;
             padding: 12px;
             border-radius: 2.5rem;
-            box-shadow: 10px 10px 20px rgba(0, 0, 0, 0.493);
+            box-shadow: 0 0 10px rgba(15, 15, 15, 0.774);
             text-align: center;
             max-width: 40rem;
             width: 40rem;
@@ -49,11 +50,13 @@
             border-radius: 1rem;
             width: 12rem;
             border: #007bff;
+            border: #b913139f;
             border-width: 2px;
             transition: background 0.4s, color 0.3s;
         }
         .btn-select:hover{
             background:#0056b3;
+            background: #b91313;
             color: #fff;
         }
         .bg-select{
@@ -62,24 +65,27 @@
             padding-bottom: 2rem;
         }
         .active{
-            background: #003d82;
-            color: white;
+            background:#0056b3;
+            background: #b91313;
+            color: #fff;
         }
         .img{
             margin-top: 0.5rem;
+            margin-bottom: 2rem;
         }
         .input-field {
             transition: border-color 0.3s, outline 0.3s;
             width: 90%;
             padding:0.6rem;
             margin: 1rem 0;
-            border: 2px solid #7e0404;
+            border: 2px solid #a0a0a0;
             border-radius: 90px;
             font-size: 16px;
         }
         .input-field:focus {
             transition: border-color 0.4s, color 0.3s;
             border-color: #007bff;
+            border-color: #b91313;
             outline: none;
         }
         #login-button {
@@ -87,14 +93,16 @@
             padding: 10px;
             border: none;
             border-radius: 90px;
-            background-color: #0056b3;
-            color: white;
             font-size: 16px;
             cursor: pointer;
             transition: 0.3s;
+            /*background-color: #b91313;
+            color: white;*/
         }
         #login-button:hover {
-            background-color:#003d82;
+            background-color: #0056b3;
+            background: #b91313;
+            color: white;
             transform: scale(1.1);
         }
         #login-operador {
@@ -103,14 +111,17 @@
             padding: 10px;
             border: none;
             border-radius: 90px;
-            background-color:#0056b3;
-            color: white;
+            /*background-color: #0056b3;
+            background-color: #b91313;
+            color: white;*/
             font-size: 16px;
             cursor: pointer;
             transition: 0.3s;
         }
         #login-operador:hover {
             background-color: #003d82;
+            background-color: #b91313;
+            color: white;
             transform: scale(1.1);
         }
         .bg-bubbles{
@@ -159,18 +170,27 @@
 <body>
         <div class="wrapper">
             <div class="container">
-                <img class="img" src="{{asset('imagenes/splittel.png') }}" alt="Splittel" width="100" height="40">
-                <h1 class="m-0 p-0">Trazabilidad</h1>
+                <img class="img my-3" src="{{asset('imagenes/TOR.png') }}?v1" alt="Splittel" width="220">
+                <!--<img class="img" src="{{asset('imagenes/splittel.png') }}" alt="Splittel" width="100" height="40">-->
+                <!--<h1 class="m-0 p-0">Trazabilidad</h1>-->
+                @if(app()->environment('local', 'staging'))
+                {{--Solo Ambiente de pruebas--}}
+                    <div class="alert alert-info mt-3" role="alert">⚠️ Ambiente de pruebas</div>
+                @endif
                 <div class="text-center mb-1 bg-select">
                     <button class="btn-select active" id="toggleAdministrativo">Administrativo</button>
                     <button class="btn-select " id="toggleOperadores">Operadores</button>
                 </div>
+                @if ($errors->any())
                     <div class="alert alert-danger p-0 mb-0">
                         <button type="button" class="close" data-dismiss="alert" aria-label="Close">x</button>
                         <ul>
-                            <li class="li-errores">Token expirado, Ingresa nuevamente por favor.</li>
+                            @foreach ($errors->all() as $error)
+                                <li class="li-errores">{{ $error }}</li>
+                            @endforeach
                         </ul>
                     </div>
+                @endif
                 <!-- Formulario para Administrativos -->
                 <form method="POST" action="{{ route('login_post') }}" class="form" id="formAdministrativo">
                     @csrf
@@ -227,18 +247,20 @@
     $(document).ready(function () {
         document.getElementById('email').focus();
         $('#formAdministrativo').on('submit', function (event) {
+            event.preventDefault();
+            refreshCsrfToken("Admin");
             $('#login-button').prop('disabled', true).text('Enviando...');
             setTimeout(() => {
                 alert("El envío del formulario está tardando demasiado. Intenta nuevamente.");
-            }, 60000);
-            //setTimeout(RecargarLogin, 15000);
+            }, 120000);
         });
         $('#formOperador').on('submit', function (event) {
+            event.preventDefault();
+            refreshCsrfToken("Oper");
             $('#login-operador').prop('disabled', true).text('Enviando...');
             setTimeout(() => {
                 alert("El envío del formulario está tardando demasiado. Intenta nuevamente.");
-            }, 60000);
-            //setTimeout(RecargarLogin, 15000);
+            }, 120000);
         });
         //Actualiza la pagina al abrir
         window.onpageshow = function(event) {
@@ -250,5 +272,19 @@
             document.getElementById('toggleOperadores').click();
         @endif
     });
+    function refreshCsrfToken(Formulario) {
+        $.get("{{route('UpdateToken')}}", function (data) {
+            const newToken = data.token;
+            // 1. Actualizar <meta name="csrf-token">
+            $('meta[name="csrf-token"]').attr('content', newToken);
+            // 2. Actualizar todos los formularios con el nuevo token
+            $('input[name="_token"]').val(newToken);
+            if(Formulario == "Oper"){
+                $('#formOperador').off('submit').submit();
+            }else{
+                $('#formAdministrativo').off('submit').submit();
+            }
+        });
+    }
 </script>
 </html>

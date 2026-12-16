@@ -20,13 +20,13 @@ use GuzzleHttp\Promise\Coroutine;
 use Illuminate\Routing\Route as RoutingRoute;
 
 // Ruta para mostrar el formulario de login
-Route::post('/operador_login', [loginController::class, 'operador'])->name('operador.login');
-Route::get('/login', [loginController::class, 'login_view'])->name('login');
-Route::post('/login', [loginController::class, 'login'])->name('login_post');
-Route::get('/logout', [loginController::class, 'logout'])->name('logout')->middleware('auth');
-Route::post('/register', [loginController::class, 'register'])->name('register')->middleware('auth');
-Route::get('/lineas/progreso', [HomeController::class, 'lineas'])->name('lineas.indicador');
-Route::get('/UpdateSession', [HomeController::class, 'UpdateSession'])->name('UpdateSession');
+Route::post('/operador_login', [loginController::class, 'operador'])->name('operador.login')->middleware(['guest', 'throttle:acceso']);
+Route::get('/login', [loginController::class, 'login_view'])->name('login')->middleware(['guest', 'throttle:acceso']);
+Route::post('/login', [loginController::class, 'login'])->name('login_post')->middleware(['guest', 'throttle:acceso']);;//->middleware(['auth', 'throttle:login']);;
+Route::get('/logout', [loginController::class, 'logout'])->name('logout')->middleware('auth');//->middleware(['auth', 'throttle:login']);;
+Route::post('/register', [loginController::class, 'register'])->name('register')->middleware('auth')->middleware(['auth', 'throttle:acceso']);;//->middleware(['auth', 'throttle:login']);;
+Route::get('/lineas/progreso', [HomeController::class, 'lineas'])->name('lineas.indicador');//->middleware(['auth', 'throttle:login']);;
+Route::get('/UpdateSession', [HomeController::class, 'UpdateSession'])->name('UpdateSession');//->middleware(['auth', 'throttle:login']);;
 
 //Retorna un nuevo token
 Route::get('/refresh-csrf', function () {return response()->json(['token' => csrf_token(),]);})->name('UpdateToken');
