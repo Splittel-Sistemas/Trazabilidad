@@ -99,16 +99,16 @@ Route::get('/Area/Partidas', [AreasController::class,'AreaPartidas'])->name('Are
 Route::get('/Area/Empaque', [AreasController::class,'Empaque'])->name('Empaque')->middleware('auth');
 Route::post('/Area/Tabla/Pendientes', [AreasController::class,'AreaTablaPendientes'])->name('AreaTablaPendientes')->middleware('auth');
 //Asignacion
-Route::get('/Area/Asignación', [AreasController::class,'Asignacion'])->name('Asignacion')->middleware('auth');
-Route::get('/Area/Asignación/RecargarTabla', [AreasController::class,'AsignacionRecargarTabla'])->name('AsignacionRecargarTabla')->middleware('auth');
-Route::post('/Area/Asignación/InfoModal', [AreasController::class,'AsignacionInfoModal'])->name('AsignacionInfoModal')->middleware('auth');
-Route::post('/Area/Asignación/Asignar', [AreasController::class,'AsignacionAsignar'])->name('AsignacionAsignar')->middleware('auth');
-Route::post('/Area/Asignación/Busqueda', [AreasController::class,'AsignacionBusqueda'])->name('AsignacionBusqueda')->middleware('auth');
-Route::post('/Area/Asignación/Finalizar', [AreasController::class,'FinalizarOrdenFabricacion'])->name('FinalizarOrdenFabricacion')->middleware('auth');
-Route::post('/Area/Asignación/Eliminar', [AreasController::class,'EliminarAsignacion'])->name('EliminarAsignacion')->middleware('auth');
-Route::post('/Area/Asignación/Detener', [AreasController::class,'DetenerAsignacion'])->name('DetenerAsignacion')->middleware('auth');
-Route::post('/Area/Asignación/Prioridad', [AreasController::class,'PrioridadAsignacion'])->name('PrioridadAsignacion')->middleware('auth');
-Route::post('/Area/Asignación/Urgencia', [AreasController::class,'UrgenciaAsignacion'])->name('UrgenciaAsignacion')->middleware('auth');
+Route::get('/Area/Asignacion', [AreasController::class,'Asignacion'])->name('Asignacion')->middleware('auth');
+Route::get('/Area/Asignacion/RecargarTabla', [AreasController::class,'AsignacionRecargarTabla'])->name('AsignacionRecargarTabla')->middleware('auth');
+Route::post('/Area/Asignacion/InfoModal', [AreasController::class,'AsignacionInfoModal'])->name('AsignacionInfoModal')->middleware('auth');
+Route::post('/Area/Asignacion/Asignar', [AreasController::class,'AsignacionAsignar'])->name('AsignacionAsignar')->middleware('auth');
+Route::post('/Area/Asignacion/Busqueda', [AreasController::class,'AsignacionBusqueda'])->name('AsignacionBusqueda')->middleware('auth');
+Route::post('/Area/Asignacion/Finalizar', [AreasController::class,'FinalizarOrdenFabricacion'])->name('FinalizarOrdenFabricacion')->middleware('auth');
+Route::post('/Area/Asignacion/Eliminar', [AreasController::class,'EliminarAsignacion'])->name('EliminarAsignacion')->middleware('auth');
+Route::post('/Area/Asignacion/Detener', [AreasController::class,'DetenerAsignacion'])->name('DetenerAsignacion')->middleware('auth');
+Route::post('/Area/Asignacion/Prioridad', [AreasController::class,'PrioridadAsignacion'])->name('PrioridadAsignacion')->middleware('auth');
+Route::post('/Area/Asignacion/Urgencia', [AreasController::class,'UrgenciaAsignacion'])->name('UrgenciaAsignacion')->middleware('auth');
 //Gestor De Orden
 Route::get('/Area/Gestor', [AreasController::class,'GestorDeOrden'])->name('GestorDeOrden')->middleware('auth');
 Route::get('/Area/Gestor/RecargarTabla', [AreasController::class,'GestorRecargarTabla'])->name('GestorRecargarTabla')->middleware('auth');

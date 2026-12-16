@@ -978,6 +978,166 @@ class AreasController extends Controller
             $start = $request->input('start');
             $length = $request->input('length');
             $search = $request->input('search.value');
+            $AreaEspecialSuministro = $this->AreaEspecialSuministro;
+            $AreaEspecialCorte = $this->AreaEspecialCorte;
+            $AreaEspecialAsignacion = $this->AreaEspecialAsignacion;
+            //Cerrada = 1 es abierta
+            //$OrdenFabricacion = OrdenFabricacion::where('Cerrada','1')->orderBy('id', 'desc')->get();
+            //Filtros que se van aplicar a la tabla relacional entre Areas y Partidas
+            $filtroSuministro = function ($q) use ($AreaEspecialSuministro) {
+                $q->where('partidasof_areas.Areas_id', $AreaEspecialSuministro)
+                ->whereNotNull('partidasof_areas.FechaTermina')
+                ->where('partidasof_areas.TipoPartida', 'N');
+            };
+            $filtroCorte = function ($q) use ($AreaEspecialCorte) {
+                $q->where('partidasof_areas.Areas_id', $AreaEspecialCorte)
+                ->whereNotNull('partidasof_areas.FechaTermina')
+                ->where('partidasof_areas.TipoPartida', 'N');
+            };
+            $filtroAsignacion= function ($q) use ($AreaEspecialAsignacion) {
+                $q->where('partidasof_areas.Areas_id', $AreaEspecialAsignacion);
+            };
+            $OrdenFabricacion = OrdenFabricacion::query()
+            ->join('partidasof', 'OrdenFabricacion.id', '=', 'partidasof.OrdenFabricacion_id') // ajusta FK si difiere
+            //Realiza el filtro de las que cumplen en que tenga partidas en Area Suministro, Corte o ambas
+            ->where(function ($query) use ($filtroSuministro, $filtroCorte,$filtroAsignacion) {
+                $query->whereHas('partidasof.areas', $filtroSuministro)
+                    ->orWhereHas('partidasof.areas', $filtroCorte)
+                    ->orWhereHas('partidasof.areas', $filtroAsignacion);
+            })
+            ->with(['partidasof.areas' => function ($q) use ($filtroSuministro, $filtroCorte,$filtroAsignacion) {
+                $q->where($filtroSuministro)
+                ->orWhere($filtroCorte)
+                ->orWhere($filtroAsignacion);
+            }])
+            ->where('OrdenFabricacion.Cerrada', '1')
+            ->orderBy('OrdenFabricacion.id', 'desc')
+            ->select(
+                'OrdenFabricacion.*',
+                'partidasof.id as partida_id',
+                'partidasof.EstatusPartidaOFSuministro'
+            )
+            ->get();
+            // Ordenar por la columna 'prioridad' de menor a mayor
+            $OrdenFabricacionPrioridad = OrdenFabricacionPrioridad::orderBy('Posicion', 'asc')->get();
+            $data = []; 
+            //Se rellena el array y se van quitando las que ya se completaron en esta estación
+            foreach($OrdenFabricacion as $key=>$OrdenFab){
+                /*if($OrdenFab->OrdenFabricacion == "154103"){
+                    return $OrdenFab;
+                }*/
+                $areas = $OrdenFab->partidasof[0]->areas;
+                //Se aca la
+                $ContarPartidas = collect($areas)
+                            ->filter(function ($area) use ($AreaEspecialSuministro) {
+                                $id = data_get($area, 'pivot.Areas_id') ?? data_get($AreaEspecialSuministro, 'id');
+                                return (string) $id === (string) $AreaEspecialSuministro;
+                            })
+                            ->sum(function ($area) {
+                                return (float) data_get($area, 'pivot.Cantidad', 0);
+                            });
+                $Corte_ContarPartidas = collect($areas)
+                            ->filter(function ($area) use ($AreaEspecialCorte) {
+                                $id = data_get($area, 'pivot.Areas_id') ?? data_get($AreaEspecialCorte, 'id');
+                                return (string) $id === (string) $AreaEspecialCorte;
+                            })
+                            ->sum(function ($area) {
+                                return (float) data_get($area, 'pivot.Cantidad', 0);
+                            });
+                $ContarPartidasClasificacion = collect($areas)
+                            ->filter(function ($area) use ($AreaEspecialAsignacion) {
+                                $id = data_get($area, 'pivot.Areas_id') ?? data_get($AreaEspecialAsignacion, 'id');
+                                return (string) $id === (string) $AreaEspecialAsignacion;
+                            })
+                            ->sum(function ($area) {
+                                return (float) data_get($area, 'pivot.Cantidad', 0);
+                            });
+                if($ContarPartidas == 0){
+                    unset($OrdenFabricacion[$key]);
+                }else{
+                    /*if($OrdenFab->OrdenFabricacion == "153961"){
+                        return $ContarPartidas."  ".$Corte_ContarPartidas."  ".$ContarPartidasClasificacion;
+                    }*/
+                    $ContarPartidas = ($ContarPartidas<$Corte_ContarPartidas)?$Corte_ContarPartidas:$ContarPartidas;
+                    $OrdenFab['CantidadSuministro'] = $ContarPartidas-$ContarPartidasClasificacion;
+                    $OrdenFab['idEncriptOF'] = $this->funcionesGenerales->encrypt($OrdenFab->id);
+                    $Partida = $OrdenFab->PartidasOF->first();
+                    $OrdenFab['EscanerDisabled'] = $Partida->Areas()->where('Areas_id','!=',$this->AreaEspecialAsignacion)->where('Areas_id','>',$this->AreaEspecialSuministro)->count();
+                    $existe = false;
+                    
+                    if($OrdenFab->status == 1){
+                        $btndetener = '<button type="button" class="btn btn-sm btn-soft-warning px-3 py-2" onclick="DetenerOrdenFabricacion(\''.$OrdenFab->idEncriptOF.'\',\'D\')">Detener</button>';
+                    }else{
+                        $btndetener = '<button type="button" class="btn btn-sm btn-soft-success px-2 py-2" onclick="DetenerOrdenFabricacion(\''.$OrdenFab->idEncriptOF.'\',\'C\')">Continuar</button>';
+                    }
+                    if($ContarPartidas == 0 || ($ContarPartidasClasificacion!=0 AND $ContarPartidasClasificacion==$ContarPartidas)){
+                        unset($OrdenFabricacion[$key]);
+                    }elseif($ContarPartidas == 0){
+                        unset($OrdenFabricacion[$key]);
+                    }else{
+                        $registro = [
+                            'OrdenFabricacion' => $OrdenFab->OrdenFabricacion,
+                            'Articulo' => $OrdenFab->Articulo,
+                            'Descripcion' => $OrdenFab->Descripcion,
+                            'CantidadPendiente' => $ContarPartidas-$ContarPartidasClasificacion,//($OrdenFab->CantidadTotal - $ContarPartidas),//$OrdenFab->CantidadSuministro),
+                            'CantidadTotal' => $OrdenFab->CantidadTotal,
+                            'Asignar' => '<button class="btn btn-sm btn-soft-info px-3 py-2" onclick="AsignarLinea(\''.$OrdenFab->idEncriptOF.'\')">Asignar</button>',
+                            'Detener' => $btndetener,
+                            'Urgencia' => $OrdenFab->Urgencia,
+                            'Status' => $OrdenFab->status,
+                            'Id' => $OrdenFab->idEncriptOF,
+                            'id_' => $OrdenFab->id,
+                            'prioridad' => 0,
+                        ];
+                        if($OrdenFab->Urgencia == 'U'){
+                            array_unshift($data, $registro);
+                        }else{
+                            $data[] = $registro;
+                        }
+                        unset($OrdenFabricacion[$key]);
+                    }
+                }
+            }
+            //Se Organizan de acuerdo a la prioridad
+            foreach($OrdenFabricacionPrioridad as $OFP_key => $OFP){
+                $OFP_id = $OFP->OrdenFabricacion_id;
+                $OFP_Posicion = $OFP->Posicion;
+                $OFP_Prioridad = $OFP->Prioridad;
+                $registro_up = array_filter($data, function($item) use ($OFP_id) {
+                    return $item['id_'] == $OFP_id;
+                });
+                $registro_up = (empty($registro_up->id_))?key($registro_up):"";
+                if($registro_up != ""){
+                    $registro = $data[$registro_up];
+                    unset($data[$registro_up]);
+                    if($OFP_Prioridad == 1){
+                        $registro['prioridad'] = 1;
+                    }
+                    array_splice($data, $OFP_Posicion, 0, [$registro]);
+                }
+            }
+            return response()->json([
+                'data' => $data
+            ], 200);
+        }else{
+            return "";
+        }
+    }
+    //Este es el metodo anterior por si el de arriba falla descomentar
+    /*public function AsignacionRecargarTabla(Request $request){
+        $user= Auth::user();
+        if (!$user) {
+            return response()->json([
+                'draw' => intval($request->input('draw')),
+                'recordsTotal' => 0,
+                'recordsFiltered' => 0,
+                'data' => []
+            ]);
+        }
+        if($user->hasPermission('Vista Asignación')){
+            $start = $request->input('start');
+            $length = $request->input('length');
+            $search = $request->input('search.value');
             //Cerrada = 1 es abierta
             $OrdenFabricacion = OrdenFabricacion::where('Cerrada','1')->orderBy('id', 'desc')->get();
             // Ordenar por la columna 'prioridad' de menor a mayor
@@ -1050,7 +1210,7 @@ class AreasController extends Controller
         }else{
             return "";
         }
-    }
+    }*/
     public function AsignacionInfoModal(Request $request){
         $id=$this->funcionesGenerales->decrypt($request->id);
         $OrdenFabricacion = OrdenFabricacion::where('id','=',$id)->first();
