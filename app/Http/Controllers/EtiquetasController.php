@@ -42,9 +42,9 @@ class EtiquetasController extends Controller
             //Las validaciones la mayoria estan en el FRONT-END y ALGUNOS TIENE VALIDACION EN EL BACKEND
         $this->Etiquetas = [
             [1,"ETIQ4","ETIQUETA DE BOLSA JUMPER"],
-            [2,"ETIQ1","BOLSA ESPECIAL HUAWEI"],
-            [3,"ETIQ4","BOLSA ESPECIAL NOKIA"],
-            [4,"ETIQ4","BOLSA ESPECIAL DRAI"],
+            [2,"ETIQ1","BOLSA ESPECIAL JUMPER HUAWEI"],
+            [3,"ETIQ4","BOLSA ESPECIAL JUMPER NOKIA"],
+            [4,"ETIQ4","BOLSA ESPECIAL JUMPER DRAI"],
             [5,"ETIQ2","ETIQUETA DE BANDERILLA QR GENERAL"],
             [6,"ETIQ3","BANDERILLA QR NÚMERO ESPECIAL"],
             [7,"ETIQ4CEDIS","ETIQUETA DE BOLSA JUMPER CEDIS"],
@@ -86,6 +86,7 @@ class EtiquetasController extends Controller
             return redirect()->route('error');
         }
     }
+    //Manda la informacion que se dispara al iniciar le modal sobre las etiquetas que se pueden seleccionar
     public function show( $OrdenFabricacion){
         $OF = $OrdenFabricacion;
         $OrdenFabricacion = OrdenFabricacion::select('CantidadTotal', 'OrdenFabricacion')->where('OrdenFabricacion',$OrdenFabricacion)->first();
@@ -144,6 +145,7 @@ class EtiquetasController extends Controller
             }
         }
     }
+    //Crea la etiqueta que se va a imrpimir
     public function Generar(Request $request){
         $PDFOrdenFabricacion = $request->PDFOrdenFabricacion;
         $CantidadBolsa = $request->CantidadBolsa;
@@ -379,7 +381,7 @@ class EtiquetasController extends Controller
             $pdf->SetPrintHeader(false);
             $Descripcion = html_entity_decode($OrdenFabricacion->Descripcion, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $Articulo = "";
-                if($CodigoCliente == $this->Drai || $CodigoCliente == $this->Nokia){
+                if($CodigoCliente == $this->Nokia){
                     $Articulo = $this->CodigoEspecial($CodigoCliente,$OrdenVenta,$OrdenFabricacion->OrdenFabricacion);
                     if($Articulo == ""){
                         return json_encode(["error" => 'Número Especial no Encontrado, Si el problema perciste Contacta a TI!.']);
@@ -538,8 +540,6 @@ class EtiquetasController extends Controller
             }else{
                 if($CodigoCliente == $this->Nokia){
                     return json_encode(["error" => 'Esta etiqueta no corresponde al cliente NOKIA.']);
-                }elseif($CodigoCliente == $this->Drai){
-                    return json_encode(["error" => 'Esta etiqueta no corresponde al cliente DRAI.']);
                 }elseif($CodigoCliente == $this->HuaweiInternacional){
                     return json_encode(["error" => 'Esta etiqueta no corresponde al cliente HUAWEI INTERNACIONAL.']);
                 }
@@ -2635,10 +2635,9 @@ class EtiquetasController extends Controller
             });
         }elseif($CodigoCliente == $this->Drai){
             $Etiquetas = array_filter($Etiquetas, function($etiqueta) {
-                return $etiqueta[0] == 4 || $etiqueta[0] == 6 ||
-                    $etiqueta[0] == 8 || $etiqueta[0] == 15 ||
-                    $etiqueta[0] == 17 ||  $etiqueta[0] == 19 ||
-                    $etiqueta[0] == 32;
+                return $etiqueta[0] == 4 || $etiqueta[0] == 5 ||
+                    $etiqueta[0] == 15 || $etiqueta[0] == 17 ||  
+                    $etiqueta[0] == 19 || $etiqueta[0] == 32;
                     /*return $etiqueta[0] !== 1 && $etiqueta[0] !== 2 &&
                         $etiqueta[0] !== 3 &&
                         $etiqueta[0] !== 5 &&
